@@ -1,21 +1,26 @@
+
 // ========================================
 // 1. IMPORT
-// Mengimpor React, React DOM, CSS, dan komponen App.
+// Mengimpor React, Redux Provider, dan komponen App.
 // ========================================
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Provider } from 'react-redux'
+import store from './store/redux/store'
 import './index.css'
 import App from './App.jsx'
 
 
 // ========================================
 // 2. RENDER APLIKASI
-// Menampilkan komponen App ke elemen root HTML.
+// Menampilkan App dengan akses Redux Store.
 // ========================================
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <Provider store={store}>
+      <App />
+    </Provider>
   </StrictMode>,
 )

@@ -1,8 +1,16 @@
  // ========================================
  // 1. IMPORT
+ // Mengimpor React, Redux, dan kebutuhan komponen.
  // ========================================
+import { useState, useEffect, useMemo } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 
-import { useState, useEffect } from 'react'
+import {
+  setMovies,
+  addMovieToStore,
+  updateMovieInStore,
+  deleteMovieFromStore,
+} from '../store/redux/movieReducer'
 
 // Import fungsi API
 import {
@@ -39,26 +47,46 @@ import Footer from './Footer'
 
 function Home() {
 
-  // ========================================
-  // 2.1 STATE
+    // ========================================
+  // 2.1 STATE DAN REDUX STATE
+  // Mengelola state lokal dan state global Redux.
   // ========================================
 
   const [searchTerm, setSearchTerm] = useState('')
-  const [savedMovies, setSavedMovies] = useState([])
   const [isAdding, setIsAdding] = useState(false)
 
+  const dispatch = useDispatch()
+  const savedMovies = useSelector((state) => state.movies)
+
+    // ========================================
+  // 2.2 DATA FILM
+  // Menggabungkan seluruh kategori film.
+  // ========================================
+
+  const allMovies = useMemo(() => [
+    ...new Map(
+      [
+        ...continueWatchingMovies,
+        ...topRatingMovies,
+        ...trendingMovies,
+        ...newReleaseMovies,
+      ].map((movie) => [
+        movie.title.toLowerCase().trim(),
+        movie,
+      ])
+    ).values(),
+  ], [])
 
   // ========================================
-  // 2.2 GET DATA DARI API
+  // 2.3 GET DATA DARI API
+  // Mengambil Daftar Saya dan menyimpannya ke Redux.
   // ========================================
 
-  
   useEffect(() => {
     async function fetchMovies() {
       try {
         const data = await getMovies()
 
-        // Mencocokkan data API dengan katalog film lokal.
         const moviesWithPoster = data.map((apiMovie) => {
           const catalogMovie = allMovies.find(
             (movie) =>
@@ -72,7 +100,7 @@ function Home() {
           }
         })
 
-        setSavedMovies(moviesWithPoster)
+        dispatch(setMovies(moviesWithPoster))
 
         console.log('Daftar Saya:', moviesWithPoster)
       } catch (error) {
@@ -81,27 +109,7 @@ function Home() {
     }
 
     fetchMovies()
-  }, [])
-
-
-
-  // ========================================
-  // 2.3 DATA FILM
-  // ========================================
-
-  const allMovies = [
-    ...new Map(
-      [
-        ...continueWatchingMovies,
-        ...topRatingMovies,
-        ...trendingMovies,
-        ...newReleaseMovies,
-      ].map((movie) => [
-        movie.title.toLowerCase().trim(),
-        movie,
-      ])
-    ).values(),
-  ]
+  }, [dispatch, allMovies])
 
 
   // ========================================
@@ -121,7 +129,7 @@ function Home() {
   // 3. FUNGSI CRUD
   // ========================================
 
-  // CREATE
+    // CREATE
   // Menambahkan film ke Daftar Saya.
   async function handleAddToList(movie) {
     if (isAdding) return
@@ -147,10 +155,7 @@ function Home() {
 
       const addedMovie = await addMovie(newMovie)
 
-      setSavedMovies((prevMovies) => [
-        ...prevMovies,
-        addedMovie,
-      ])
+      dispatch(addMovieToStore(addedMovie))
 
       console.log('Film berhasil ditambahkan:', addedMovie)
     } catch (error) {
@@ -184,13 +189,7 @@ function Home() {
         }
       )
 
-      setSavedMovies((prevMovies) =>
-        prevMovies.map((movie) =>
-          movie.id === updatedMovie.id
-            ? updatedMovie
-            : movie
-        )
-      )
+      dispatch(updateMovieInStore(updatedMovie))
 
       console.log('Status film berhasil diperbarui:', updatedMovie)
     } catch (error) {
@@ -216,11 +215,7 @@ function Home() {
     try {
       await deleteMovie(selectedMovie.id)
 
-      setSavedMovies((prevMovies) =>
-        prevMovies.filter(
-          (movie) => movie.id !== selectedMovie.id
-        )
-      )
+      dispatch(deleteMovieFromStore(selectedMovie.id))
 
       console.log('Film berhasil dihapus.')
     } catch (error) {
